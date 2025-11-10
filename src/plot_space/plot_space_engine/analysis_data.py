@@ -24,3 +24,9 @@ class AnalysisData:
         """
         df = plot_space_engine._data_store.get_latest()
         return {col: str(df[col].dtype) for col in df.columns}
+    
+    @staticmethod
+    def get_head(plot_space_engine: PlotSpaceEngine) -> str:
+        df = plot_space_engine._data_store.get_latest()
+        head_df = df.head(5)
+        return head_df.to_string()

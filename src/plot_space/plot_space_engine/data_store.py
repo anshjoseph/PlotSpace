@@ -50,6 +50,8 @@ class DataStore:
         """
         if len(self._data_stack) > 1:
             self._data_stack.pop(-1)
-        logger.error("can't revert thr file any more")
+            logger.info("revert to previous state")
+            return "done"
+        logger.error("can't revert the file any more")
         raise CantRevertAnyMore("the file is inits original version can't revert it any more")
         

@@ -66,3 +66,28 @@ tool_registry.register_tool(
     ),
     func=get_columns
 )
+
+
+
+def get_peek_rows(context: Context):
+    async def _get_peek_rows() -> str:
+        """
+        Returns the first 5 rows of the dataset in text form.
+        """
+        try:
+            result = AnalysisData.get_head(context.plot_space_engine)
+            logger.info("[get_peek_rows] returned top 5 rows")
+            return result
+        except Exception as e:
+            return f"Error getting preview rows. Reason: {e}"
+    return _get_peek_rows
+
+
+tool_registry.register_tool(
+    name="get_peek_rows",
+    desc=(
+        "Preview the first 5 rows of the dataset.\n"
+        "Use this tool when you want to see sample data."
+    ),
+    func=get_peek_rows
+)

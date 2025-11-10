@@ -95,3 +95,5 @@ class AlterData:
         df[cols] = (df[cols] - df[cols].mean()) / df[cols].std()
         plot_space_engine._data_store.add_new_state(df)
         return f"columns {cols} scaled using standard scaling (Z-score)"
+    
+    
