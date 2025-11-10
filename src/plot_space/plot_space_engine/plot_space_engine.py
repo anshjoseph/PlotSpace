@@ -15,20 +15,6 @@ class PlotSpaceEngine:
     def __init__(self, content:str):
         self._data_store = DataStore(content)
     
-    def get_info(self) -> pd.DataFrame:
-        """
-        gets basic information about the data
-        return:
-            Dataframe
-        """
-        return self._data_store.get_latest().describe()
-    
-    def get_columns(self) -> pd.Index:
-        """
-        get colums
-        return:
-            Index[str]
-        """
-        return self._data_store.get_latest().columns
-
-    
+    def revert(self) -> str:
+        self._data_store.revert()
+        return "revet successful"

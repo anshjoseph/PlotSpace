@@ -1,1 +1,3 @@
 from plot_space.plot_space_engine.plot_space_engine import PlotSpaceEngine
+from plot_space.plot_space_engine.analysis_data import AnalysisData
+from plot_space.plot_space_engine.alter_data import AlterData

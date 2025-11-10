@@ -11,6 +11,11 @@ from plot_space.plot_space_engine import PlotSpaceEngine
 logger = configure_logger(__file__)
 
 
+
+# exceptions
+class ToolFailToBuild(Exception):
+    pass
+
 class Context:
     def __init__(self, session_id:UUID, plot_space_engine:PlotSpaceEngine):
         self.session_id: UUID = session_id
@@ -51,12 +56,20 @@ class ToolRegister:
         """
         give context to the tool
         """
-        return [FunctionTool(
-            name=tool.name,
-            description=tool.desc,
-            func=tool.func(context)
-        ) for tool in self._tools]
-        
+        tools = []
+        for tool in self._tools:
+            try:
+                tools.append(FunctionTool(
+                        name=tool.name,
+                        description=tool.desc,
+                        func=tool.func(context)
+                    ))
+            except Exception as e:
+                logger.error(f"error while register tool : {tool.name}, {tool.desc}, Error: {e}")
+                raise ToolFailToBuild(f"tool {tool.name} is faild to build, error: {e}")
+
+                
+        return tools
 
 _tool_register = ToolRegister()
 
