@@ -8,7 +8,7 @@ Endpoints:
     GET /api/v1/session/{session_id}/memory
 """
 
-from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi import APIRouter, HTTPException, status, Depends, UploadFile
 from plot_space.services.session_service import get_session, Session
 from uuid import UUID
 from pydantic import BaseModel
@@ -23,8 +23,11 @@ def get_analysis_agent_router():
     return _router
 
 @_router.post("/sessions")
-async def create_session(session:Session = Depends(get_session)):
-    session_id = session.add_session()
+async def create_session(file:UploadFile, session:Session = Depends(get_session)):
+    # TODO: add checks for file type
+    file_content = await file.read()
+    session_id = session.add_session(file_content.decode())
+    
     return {
         "message" : "session is created",
         "status" : "done",

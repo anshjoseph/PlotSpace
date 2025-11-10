@@ -18,14 +18,16 @@ class Session:
     def __init__(self):
         self._sessions:Dict[UUID, AgentService] = dict()
     @thread_safe_function(_lock)
-    def add_session(self)->UUID:
+    def add_session(self, content:str)->UUID:
         """
         create a new session in memory and retrun its id
+        args:
+            content : str
         return:
             session_id : UUID
         """
         session_id = uuid4()
-        self._sessions[session_id] = AgentService()
+        self._sessions[session_id] = AgentService(session_id, content)
         return session_id
     @thread_safe_function(_lock)
     def get_session(self, session_id:UUID) -> AgentService:

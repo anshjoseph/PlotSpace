@@ -4,8 +4,861 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PlotSpace</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+            background: #fff;
+            color: #000;
+            overflow: hidden;
+        }
+
+        .app {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px;
+            background: #fafafa;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .new-btn {
+            width: 100%;
+            padding: 10px 14px;
+            background: #000;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: opacity 0.15s;
+        }
+
+        .new-btn:hover {
+            opacity: 0.85;
+        }
+
+        .sessions {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .session {
+            padding: 10px 12px;
+            margin-bottom: 2px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .session:hover {
+            background: #f0f0f0;
+        }
+
+        .session.active {
+            background: #e8e8e8;
+        }
+
+        .session-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .session-name {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+
+        .session-id {
+            font-size: 11px;
+            color: #666;
+        }
+
+        .delete {
+            opacity: 0;
+            background: none;
+            border: none;
+            padding: 4px 6px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.15s;
+            color: #666;
+        }
+
+        .session:hover .delete {
+            opacity: 1;
+        }
+
+        .delete:hover {
+            background: #e0e0e0;
+            color: #000;
+        }
+
+        /* Main */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #fff;
+        }
+
+        .header {
+            padding: 14px 20px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 120px;
+        }
+
+        .msg {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 32px 24px;
+            display: flex;
+            gap: 20px;
+            border-bottom: 1px solid #f5f5f5;
+        }
+
+        .avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+            font-weight: 500;
+        }
+
+        .user-avatar {
+            background: #000;
+            color: #fff;
+        }
+
+        .assistant-avatar {
+            background: #fff;
+            border: 1.5px solid #000;
+            color: #000;
+        }
+
+        .content {
+            flex: 1;
+            line-height: 1.65;
+            font-size: 14px;
+        }
+
+        .thinking {
+            background: #fafafa;
+            border-left: 2px solid #666;
+            margin-bottom: 16px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .thinking-header {
+            font-weight: 600;
+            padding: 12px 14px;
+            color: #000;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+        }
+
+        .thinking-header:hover {
+            background: #f5f5f5;
+        }
+
+        .thinking-icon {
+            transition: transform 0.2s;
+            font-size: 10px;
+        }
+
+        .thinking-icon.expanded {
+            transform: rotate(180deg);
+        }
+
+        .thinking-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .thinking-content.show {
+            max-height: 500px;
+            padding: 0 14px 12px 14px;
+        }
+
+        .markdown-content p {
+            margin-bottom: 14px;
+        }
+
+        .markdown-content p:last-child {
+            margin-bottom: 0;
+        }
+
+        .markdown-content code {
+            background: #f5f5f5;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: 'SF Mono', Monaco, monospace;
+            font-size: 13px;
+        }
+
+        .markdown-content pre {
+            background: #fafafa;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 14px;
+            overflow-x: auto;
+            margin: 14px 0;
+        }
+
+        .markdown-content pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .markdown-content ul, .markdown-content ol {
+            margin: 14px 0;
+            padding-left: 24px;
+        }
+
+        .markdown-content li {
+            margin-bottom: 6px;
+        }
+
+        .markdown-content strong {
+            font-weight: 600;
+        }
+
+        .empty {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 80px 24px;
+            text-align: center;
+        }
+
+        .empty h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .empty p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Input */
+        .input-area {
+            position: fixed;
+            bottom: 0;
+            left: 240px;
+            right: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 15%);
+            padding: 20px 0 28px;
+        }
+
+        .input-wrap {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .input-box {
+            position: relative;
+            background: #fff;
+            border: 1px solid #d0d0d0;
+            border-radius: 10px;
+            padding: 11px 42px 11px 14px;
+            transition: border-color 0.15s;
+        }
+
+        .input-box:focus-within {
+            border-color: #000;
+        }
+
+        .input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 14px;
+            resize: none;
+            max-height: 180px;
+            font-family: inherit;
+        }
+
+        .send {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            width: 28px;
+            height: 28px;
+            background: #000;
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.15s;
+            font-size: 14px;
+        }
+
+        .send:hover:not(:disabled) {
+            opacity: 0.85;
+        }
+
+        .send:disabled {
+            background: #e0e0e0;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: #000;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #fff;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 420px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: background 0.15s;
+        }
+
+        .close:hover {
+            background: #f0f0f0;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .upload {
+            border: 2px dashed #d0d0d0;
+            border-radius: 10px;
+            padding: 40px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .upload:hover {
+            border-color: #000;
+            background: #fafafa;
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .upload-text {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .upload-hint {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .status {
+            margin-top: 16px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .status.success {
+            background: #f0f9ff;
+            color: #0066cc;
+        }
+
+        .status.error {
+            background: #fff5f5;
+            color: #cc0000;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #d0d0d0;
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #b0b0b0;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .input-area {
+                left: 0;
+            }
+        }
+    </style>
 </head>
 <body>
-    
+    <div class="app">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <button class="new-btn" onclick="openModal()">
+                    <span>+</span>
+                    <span>New Chat</span>
+                </button>
+            </div>
+            <div class="sessions" id="sessions"></div>
+        </div>
+
+        <div class="main">
+            <div class="header" id="header">PlotSpace</div>
+            <div class="messages" id="messages">
+                <div class="empty">
+                    <h1>PlotSpace</h1>
+                    <p>Upload a CSV file to start analyzing your data</p>
+                </div>
+            </div>
+            <div class="input-area">
+                <div class="input-wrap">
+                    <div class="input-box">
+                        <textarea id="input" class="input" placeholder="Message PlotSpace..." rows="1" disabled></textarea>
+                        <button class="send" id="send" disabled>↑</button>
+                    </div>
+                    <div id="loading" class="loading" style="display: none;">
+                        <div class="dots">
+                            <div class="dot"></div>
+                            <div class="dot"></div>
+                            <div class="dot"></div>
+                        </div>
+                        <span>Thinking...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Upload CSV</div>
+                <button class="close" onclick="closeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <input type="file" id="file" accept=".csv,text/csv" style="display: none;">
+                <div class="upload" id="uploadZone">
+                    <div class="upload-icon">↑</div>
+                    <div class="upload-text">Click to upload</div>
+                    <div class="upload-hint">CSV files only</div>
+                </div>
+                <div id="status"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = window.location.origin + '/api/v1';
+        const sessions = [];
+        let current = null;
+
+        function $(id) {
+            return document.getElementById(id);
+        }
+
+        const fileInput = $('file');
+        const uploadZone = $('uploadZone');
+        const input = $('input');
+        const send = $('send');
+        const modal = $('modal');
+
+        fileInput.addEventListener('change', function(e) {
+            console.log('File selected:', e.target.files[0]);
+            if (e.target.files[0]) {
+                upload(e.target.files[0]);
+            }
+        });
+
+        uploadZone.addEventListener('click', function() {
+            console.log('Upload zone clicked');
+            fileInput.click();
+        });
+
+        uploadZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadZone.style.borderColor = '#000';
+            uploadZone.style.background = '#fafafa';
+        });
+
+        uploadZone.addEventListener('dragleave', function() {
+            uploadZone.style.borderColor = '#d0d0d0';
+            uploadZone.style.background = '#fff';
+        });
+
+        uploadZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadZone.style.borderColor = '#d0d0d0';
+            uploadZone.style.background = '#fff';
+            const f = e.dataTransfer.files[0];
+            console.log('File dropped:', f);
+            if (f && (f.type === 'text/csv' || f.name.endsWith('.csv'))) {
+                upload(f);
+            } else {
+                showStatus('Only CSV files', 'error');
+            }
+        });
+
+        input.addEventListener('input', function(e) {
+            e.target.style.height = 'auto';
+            e.target.style.height = Math.min(e.target.scrollHeight, 180) + 'px';
+        });
+
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMsg();
+            }
+        });
+
+        send.addEventListener('click', sendMsg);
+
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        async function upload(f) {
+            console.log('Upload started', f);
+            
+            if (!f.name.endsWith('.csv') && f.type !== 'text/csv') {
+                showStatus('Only CSV files allowed', 'error');
+                return;
+            }
+
+            showStatus('Uploading...', 'info');
+            const data = new FormData();
+            data.append('file', f, f.name);
+
+            try {
+                console.log('Sending to:', API + '/sessions');
+                const res = await fetch(API + '/sessions', { 
+                    method: 'POST', 
+                    body: data 
+                });
+                
+                console.log('Response status:', res.status);
+                const json = await res.json();
+                console.log('Response data:', json);
+                
+                if (json.status === 'done' && json.session_id) {
+                    const s = { id: json.session_id, name: f.name, msgs: [] };
+                    sessions.push(s);
+                    renderSessions();
+                    switchSession(s.id);
+                    showStatus('Success!', 'success');
+                    setTimeout(closeModal, 1000);
+                } else {
+                    throw new Error(json.message || 'Failed to create session');
+                }
+            } catch (e) {
+                console.error('Upload error:', e);
+                showStatus('Error: ' + e.message, 'error');
+            }
+        }
+
+        function showStatus(msg, type) {
+            const colors = {
+                success: { bg: '#f0f9ff', color: '#0066cc' },
+                error: { bg: '#fff5f5', color: '#cc0000' },
+                info: { bg: '#fafafa', color: '#666' }
+            };
+            const style = colors[type] || colors.info;
+            $('status').innerHTML = '<div class="status" style="background: ' + style.bg + '; color: ' + style.color + '">' + msg + '</div>';
+        }
+
+        function renderSessions() {
+            const el = $('sessions');
+            if (!sessions.length) {
+                el.innerHTML = '<div style="padding: 20px 12px; text-align: center; color: #999; font-size: 12px;">No sessions</div>';
+                return;
+            }
+
+            el.innerHTML = sessions.map(function(s) {
+                return '<div class="session ' + (current && current.id === s.id ? 'active' : '') + '" onclick="switchSession(\'' + s.id + '\')">' +
+                    '<div class="session-info">' +
+                        '<div class="session-name">' + s.name + '</div>' +
+                        '<div class="session-id">' + s.id.slice(0, 8) + '...</div>' +
+                    '</div>' +
+                    '<button class="delete" onclick="delSession(event, \'' + s.id + '\')">×</button>' +
+                '</div>';
+            }).join('');
+        }
+
+        function switchSession(id) {
+            const s = sessions.find(function(x) { return x.id === id; });
+            if (!s) return;
+            current = s;
+            $('header').textContent = s.name;
+            input.disabled = false;
+            send.disabled = false;
+            renderMsgs();
+            renderSessions();
+        }
+
+        function delSession(e, id) {
+            e.stopPropagation();
+            const i = sessions.findIndex(function(s) { return s.id === id; });
+            if (i > -1) {
+                sessions.splice(i, 1);
+                if (current && current.id === id) {
+                    current = null;
+                    input.disabled = true;
+                    send.disabled = true;
+                    $('header').textContent = 'PlotSpace';
+                    $('messages').innerHTML = '<div class="empty"><h1>PlotSpace</h1><p>Upload a CSV file to start analyzing your data</p></div>';
+                }
+                renderSessions();
+            }
+        }
+
+        function renderMsgs() {
+            const el = $('messages');
+            if (!current || !current.msgs.length) {
+                el.innerHTML = '<div class="empty"><h1>PlotSpace</h1><p>Start asking questions about your data</p></div>';
+                return;
+            }
+
+            el.innerHTML = current.msgs.map(function(m) {
+                if (m.role === 'user') {
+                    return '<div class="msg">' +
+                        '<div class="avatar user-avatar">U</div>' +
+                        '<div class="content">' + esc(m.content) + '</div>' +
+                    '</div>';
+                } else {
+                    return '<div class="msg">' +
+                        '<div class="avatar assistant-avatar">A</div>' +
+                        '<div class="content">' + m.content + '</div>' +
+                    '</div>';
+                }
+            }).join('');
+
+            el.scrollTop = el.scrollHeight;
+        }
+
+        async function sendMsg() {
+            const msg = input.value.trim();
+            if (!msg || !current) return;
+
+            current.msgs.push({ role: 'user', content: msg });
+            input.value = '';
+            input.style.height = 'auto';
+            input.disabled = true;
+            send.disabled = true;
+            $('loading').style.display = 'flex';
+            renderMsgs();
+
+            try {
+                const res = await fetch(API + '/session/' + current.id + '/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg })
+                });
+
+                const json = await res.json();
+                if (json.status === 'done' && json.result) {
+                    current.msgs.push({ role: 'assistant', content: format(json.result.content) });
+                    renderMsgs();
+                } else {
+                    throw new Error('Failed');
+                }
+            } catch (e) {
+                current.msgs.push({ role: 'assistant', content: '<div style="color: #cc0000;">Error: ' + e.message + '</div>' });
+                renderMsgs();
+            } finally {
+                $('loading').style.display = 'none';
+                input.disabled = false;
+                send.disabled = false;
+                input.focus();
+            }
+        }
+
+        function format(txt) {
+            const regex = /<think>([\s\S]*?)<\/think>/g;
+            let think = '';
+            let main = txt;
+
+            const m = txt.match(regex);
+            if (m) {
+                think = m[0].replace(/<\/?think>/g, '').trim();
+                main = txt.replace(regex, '').trim();
+            }
+
+            let html = '';
+            if (think) {
+                const thinkId = 'think-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+                html += '<div class="thinking">' +
+                    '<div class="thinking-header" onclick="toggleThinking(\'' + thinkId + '\')">' +
+                        '<span>💭 Thinking</span>' +
+                        '<span class="thinking-icon" id="' + thinkId + '-icon">▼</span>' +
+                    '</div>' +
+                    '<div class="thinking-content" id="' + thinkId + '">' + esc(think) + '</div>' +
+                '</div>';
+            }
+            html += '<div class="markdown-content">' + marked.parse(main) + '</div>';
+            return html;
+        }
+
+        function toggleThinking(id) {
+            const content = $(id);
+            const icon = $(id + '-icon');
+            if (content.classList.contains('show')) {
+                content.classList.remove('show');
+                icon.classList.remove('expanded');
+            } else {
+                content.classList.add('show');
+                icon.classList.add('expanded');
+            }
+        }
+
+        function esc(txt) {
+            const d = document.createElement('div');
+            d.textContent = txt;
+            return d.innerHTML;
+        }
+
+        function openModal() {
+            fileInput.value = '';
+            $('status').innerHTML = '';
+            modal.classList.add('show');
+        }
+
+        function closeModal() {
+            modal.classList.remove('show');
+        }
+    </script>
 </body>
 </html>
